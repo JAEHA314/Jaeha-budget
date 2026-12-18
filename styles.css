@@ -4852,48 +4852,6 @@ svg {
 .fx-down {
   color: var(--negative);
 }
-
-.fx-total {
-  min-height: 0;
-  margin-bottom: 12px;
-}
-
-.fx-total > b {
-  margin-bottom: 18px;
-}
-
-.fx-total-sub {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 26px;
-  width: 100%;
-}
-
-.fx-total-sub > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.fx-total .fx-total-sub span {
-  margin: 0;
-  color: #666;
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.fx-total-sub em {
-  font-size: 14px;
-  font-style: normal;
-  font-weight: 650;
-}
-
-.fx-total-note {
-  margin-top: 12px;
-  color: #777;
-  font-size: 11px;
-}
-
 .fx-actions {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -4958,74 +4916,32 @@ svg {
 
 .fx-stats {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 14px;
-  margin: 0 0 14px;
+  gap: 0;
+  margin: 0;
 }
 
 .fx-stats > div {
-  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+
+  padding: 9px 0;
+
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
 }
 
 .fx-stats dt {
   color: #777;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .fx-stats dd {
-  margin: 1px 0 0;
+  margin: 0;
+
   font-size: 13px;
   font-weight: 650;
-  overflow-wrap: anywhere;
-}
-
-.fx-rate-form label {
-  display: block;
-  margin-bottom: 6px;
-  color: #555;
-  font-size: 11px;
-  font-weight: 550;
-}
-
-.fx-rate-line {
-  display: flex;
-  gap: 8px;
-}
-
-.fx-rate-line input {
-  flex: 1;
-  min-width: 0;
-  height: 38px;
-  padding: 0 11px;
-  border: 1px solid #e1e1e1;
-  border-radius: 10px;
-  background: #fff;
-  font-size: 13px;
-}
-
-.fx-rate-line input:focus {
-  border-color: #aaa;
-  outline: none;
-}
-
-.fx-rate-line button {
-  height: 38px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--black);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.fx-rate-msg {
-  display: block;
-  min-height: 16px;
-  margin-top: 5px;
-  color: #888;
-  font-size: 11px;
+  text-align: right;
 }
 
 .fx-warn {
@@ -5147,4 +5063,87 @@ svg {
   display: block;
   color: #888;
   font-size: 11px;
+}
+
+
+/* =========================================================
+   HOME - 외화 종목별 요약
+========================================================= */
+
+.home-fx {
+  margin-top: 18px;
+}
+
+.home-fx-title {
+  margin: 0 0 8px 4px;
+
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.home-fx-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 9px;
+}
+
+.home-fx-card {
+  padding: 15px 18px;
+
+  border-radius: 23px;
+
+  background: #ededee;
+
+  cursor: pointer;
+}
+
+.home-fx-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+
+  margin-bottom: 8px;
+}
+
+.home-fx-head b {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.home-fx-head strong {
+  font-size: 20px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+
+.home-fx-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+
+  padding: 2px 0;
+}
+
+.home-fx-row span {
+  color: #777;
+  font-size: 11px;
+}
+
+.home-fx-row em {
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.home-fx-empty {
+  padding: 16px 18px;
+
+  border-radius: 23px;
+
+  background: #ededee;
+  color: #888;
+
+  font-size: 13px;
 }
