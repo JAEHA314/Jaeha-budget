@@ -477,7 +477,10 @@ function tokenizeExpression(
   const source =
     String(input)
       .replace(/,/g, '')
-      .replace(/\s+/g, '');
+      .replace(/\s+/g, '')
+      .replace(/×/g, '*')
+      .replace(/÷/g, '/')
+      .replace(/[−–]/g, '-');
 
   if (!source) {
     throw new Error(
@@ -4886,6 +4889,79 @@ function bindAssets() {
 
 }
 
+/*
+  숫자 키패드(iOS/Android)에는 + − × ÷ 가 없으므로
+  입력칸 아래에 기호 버튼을 둔다. 버튼을 눌러도 키보드가 내려가지 않는다.
+*/
+function calcKeysHTML() {
+  return `
+    <div class="calc-keys">
+      ${['+', '−', '×', '÷', '(', ')', '=']
+        .map(
+          key => `
+            <button
+              type="button"
+              data-calc-key="${key}"
+              class="${key === '=' ? 'eq' : ''}"
+              aria-label="${
+                ({
+                  '+': '더하기',
+                  '−': '빼기',
+                  '×': '곱하기',
+                  '÷': '나누기',
+                  '(': '여는 괄호',
+                  ')': '닫는 괄호',
+                  '=': '계산'
+                })[key]
+              }"
+            >${key}</button>
+          `
+        )
+        .join('')}
+    </div>
+  `;
+}
+
+function bindCalcKeys(keys, input, preview, decimalsOf, format) {
+  /* 버튼을 눌러도 입력칸의 포커스(키보드)를 유지 */
+  keys.addEventListener('pointerdown', e => e.preventDefault());
+  keys.addEventListener('mousedown', e => e.preventDefault());
+
+  keys.querySelectorAll('[data-calc-key]').forEach(button => {
+    button.onclick = () => {
+      const key = button.dataset.calcKey;
+
+      if (key === '=') {
+        try {
+          const value = calc(input.value, decimalsOf());
+
+          input.value = format(value);
+          preview.textContent = '';
+        } catch (error) {
+          preview.textContent = error.message;
+        }
+
+        return;
+      }
+
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? start;
+
+      input.setRangeText(key, start, end, 'end');
+
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+    };
+  });
+
+  /* 입력칸을 누르면 기호 줄이 키보드에 가리지 않게 */
+  input.addEventListener('focus', () => {
+    setTimeout(() => {
+      keys.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }, 350);
+  });
+}
+
 /* 소수점·계산식을 허용하는 금액 입력 */
 function bindDecimalInput(input, preview, decimalsOf) {
   const format = value =>
@@ -4911,7 +4987,7 @@ function bindDecimalInput(input, preview, decimalsOf) {
     }
 
     try {
-      preview.textContent = /[+\-*/()]/.test(raw)
+      preview.textContent = /[+\-*/()×÷−]/.test(raw)
         ? `= ${format(calc(raw, decimalsOf()))}`
         : '';
     } catch {
@@ -4921,7 +4997,7 @@ function bindDecimalInput(input, preview, decimalsOf) {
 
   input.addEventListener('blur', () => {
     try {
-      if (/[+\-*/()]/.test(input.value)) {
+      if (/[+\-*/()×÷−]/.test(input.value)) {
         input.value = format(calc(input.value, decimalsOf()));
         preview.textContent = '';
       }
@@ -5003,6 +5079,8 @@ function fxPaymentSheet(p = null, presetCurrency = null) {
 
       <small id="fxpreview"></small>
 
+      ${calcKeysHTML()}
+
       <label>이름</label>
 
       <input
@@ -5063,6 +5141,17 @@ function fxPaymentSheet(p = null, presetCurrency = null) {
     form.elements.fx_amount,
     el.querySelector('#fxpreview'),
     () => fxInfo(currencySelect.value).decimals
+  );
+
+  bindCalcKeys(
+    el.querySelector('.calc-keys'),
+    form.elements.fx_amount,
+    el.querySelector('#fxpreview'),
+    () => fxInfo(currencySelect.value).decimals,
+    value =>
+      new Intl.NumberFormat('ko-KR', {
+        maximumFractionDigits: fxInfo(currencySelect.value).decimals
+      }).format(value)
   );
 
   el.querySelector('.cancel').onclick = () => el.remove();
@@ -6368,6 +6457,8 @@ function sheet(
 
       <small id="preview"></small>
 
+      ${calcKeysHTML()}
+
       <div id="fxbox" hidden>
 
         <label>통화</label>
@@ -6401,6 +6492,8 @@ function sheet(
         <small id="fxexpr"></small>
 
         <small id="fxpreview"></small>
+
+        ${calcKeysHTML()}
 
       </div>
 
@@ -6691,7 +6784,7 @@ function sheet(
 
       try {
         if (
-          /[+\-*/()]/.test(
+          /[+\-*/()×÷−]/.test(
             raw
           )
         ) {
@@ -6716,7 +6809,7 @@ function sheet(
           amountInput.value;
 
         if (
-          /[+\-*/()]/.test(
+          /[+\-*/()×÷−]/.test(
             raw
           )
         ) {
@@ -6732,6 +6825,25 @@ function sheet(
         /* 저장 시 표시 */
       }
     };
+
+  bindCalcKeys(
+    el.querySelector('.calc-keys'),
+    amountInput,
+    preview,
+    () => 0,
+    value => num(value)
+  );
+
+  bindCalcKeys(
+    el.querySelector('#fxbox .calc-keys'),
+    fxAmountInput,
+    el.querySelector('#fxexpr'),
+    () => fxInfo(fxCurrencySelect.value).decimals,
+    value =>
+      new Intl.NumberFormat('ko-KR', {
+        maximumFractionDigits: fxInfo(fxCurrencySelect.value).decimals
+      }).format(value)
+  );
 
   el
     .querySelector(

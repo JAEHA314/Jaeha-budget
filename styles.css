@@ -5147,3 +5147,45 @@ svg {
 
   font-size: 13px;
 }
+
+
+/* =========================================================
+   금액 입력 - 연산 기호 버튼 (숫자 키패드에 기호가 없어서)
+========================================================= */
+
+.calc-keys {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+
+  margin: 2px 0 6px;
+}
+
+.calc-keys button {
+  height: 40px;
+  padding: 0;
+
+  border: 0;
+  border-radius: 11px;
+
+  background: #ededee;
+  color: #222;
+
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1;
+
+  cursor: pointer;
+
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.calc-keys button:active {
+  background: #d9d9db;
+}
+
+.calc-keys button.eq {
+  background: var(--black);
+  color: #fff;
+}
