@@ -28,8 +28,7 @@ let tx = [];
 
 let settings = {
   custom_categories: [],
-  savings_goals: [],
-  fx_rates: {}
+  savings_goals: []
 };
 
 let fxPayments = [];
@@ -1279,6 +1278,9 @@ function categoryIcon(t) {
     ) ||
     category.includes(
       '외화 판매'
+    ) ||
+    category.includes(
+      '외화 결제'
     )
   ) {
     return svgIcon(
@@ -1509,7 +1511,7 @@ function nav() {
           '내역',
           '캘린더',
           '통계',
-          '자산',
+          '외화',
           '설정'
         ].map(item => `
           <button
@@ -1696,6 +1698,8 @@ function home() {
     </section>
 
     ${cards(s)}
+
+    ${fxHomeSummary()}
   `;
 }
 
@@ -1740,6 +1744,7 @@ function rows(items) {
               )}
 
               ${
+                !t._fx &&
                 Number(t.fx_amount) > 0
                   ? `
                     <span
@@ -1792,12 +1797,35 @@ function rows(items) {
                 : ''
             }
 
+            ${
+              t._fx &&
+              t.balanceAfter != null
+                ? `
+                  <small
+                    class="fx-balance-after"
+                  >
+                    외화 잔액 ${fxFormat(
+                      t.fx_currency,
+                      t.balanceAfter
+                    )}
+                  </small>
+                `
+                : ''
+            }
+
           </div>
 
           <strong
             class="row-amount"
           >
-            ${money(t)}
+            ${
+              t._fx
+                ? fxFormat(
+                    t.fx_currency,
+                    -t.fx_amount
+                  )
+                : money(t)
+            }
           </strong>
 
         </div>
@@ -1837,9 +1865,79 @@ function historyPeriodItems() {
   );
 }
 
+function historyInPeriod(t) {
+  if (historyMode === 'day') {
+    return (
+      date(t.date) ===
+      date(historyDate)
+    );
+  }
+
+  if (historyMode === 'year') {
+    return (
+      toDate(t.date)
+        .getFullYear() ===
+      historyDate.getFullYear()
+    );
+  }
+
+  return date(t.date)
+    .startsWith(
+      ym(historyDate)
+    );
+}
+
+/* 외화 결제: 지출 쪽에 함께 보여주되 금액은 외화 기준, 원화 합계에는 넣지 않음 */
+function fxHistoryItems() {
+  if (!fxPayments.length) {
+    return [];
+  }
+
+  const balanceById = {};
+
+  fxLedger().events.forEach(e => {
+    if (e.source === 'pay') {
+      balanceById[e.id] =
+        e.balanceAfter;
+    }
+  });
+
+  return fxPayments
+    .map(p => ({
+      _fx: true,
+      id: `fx:${p.id}`,
+      kind: '지출',
+      category: '외화 결제',
+      title: p.title,
+      note: p.note || '',
+      date: p.date,
+      created_at: p.created_at,
+      amount: 0,
+      fx_currency: p.currency,
+      fx_amount: Number(p.fx_amount),
+      balanceAfter:
+        balanceById[p.id]
+    }))
+    .filter(historyInPeriod);
+}
+
 function historyBaseItems() {
   let items =
     historyPeriodItems();
+
+  const fxItems =
+    fxHistoryItems();
+
+  if (fxItems.length) {
+    items =
+      [...items, ...fxItems]
+        .sort((a, b) =>
+          date(b.date)
+            .localeCompare(
+              date(a.date)
+            )
+        );
+  }
 
   if (filter !== '전체') {
     items =
@@ -1888,6 +1986,38 @@ function historyBaseItems() {
 }
 
 function historySummary(items) {
+  const krw =
+    items.filter(t => !t._fx);
+
+  const fx =
+    items.filter(t => t._fx);
+
+  if (!fx.length) {
+    return krwHistorySummary(krw);
+  }
+
+  const totals = {};
+
+  fx.forEach(t => {
+    totals[t.fx_currency] =
+      (totals[t.fx_currency] || 0) +
+      t.fx_amount;
+  });
+
+  const fxText =
+    `외화 결제 ${fx.length}건　` +
+    Object.entries(totals)
+      .map(([code, value]) =>
+        fxFormat(code, -value)
+      )
+      .join(', ');
+
+  return krw.length
+    ? `${krwHistorySummary(krw)}　${fxText}`
+    : fxText;
+}
+
+function krwHistorySummary(items) {
   const count =
     items.length;
 
@@ -1995,10 +2125,26 @@ function history() {
   const items =
     historyBaseItems();
 
-  const categories =
-    allCategoriesForKind(
+  const categories = [
+    ...allCategoriesForKind(
       filter
+    )
+  ];
+
+  if (
+    fxPayments.length &&
+    (
+      filter === '전체' ||
+      filter === '지출'
+    ) &&
+    !categories.includes(
+      '외화 결제'
+    )
+  ) {
+    categories.push(
+      '외화 결제'
     );
+  }
 
   return `
     <section
@@ -4189,12 +4335,6 @@ function fxTone(value) {
   return '';
 }
 
-function fxPercent(value) {
-  const sign = value > 0 ? '+' : value < 0 ? '−' : '';
-
-  return `${sign}${Math.abs(value).toFixed(2)}%`;
-}
-
 /*
   통화별 이동평균 원가법
   - 구매: 잔액 +외화, 원가 +원화
@@ -4329,25 +4469,6 @@ function fxLedger() {
   };
 }
 
-function fxValuation(c) {
-  const info = fxInfo(c.code);
-  const rate = Number(settings.fx_rates?.[c.code]?.rate || 0);
-  const hasRate = rate > 0;
-
-  const value = hasRate ? (c.balance * rate) / info.unit : null;
-  const pnl = hasRate ? value - c.cost : null;
-
-  return {
-    hasRate,
-    rate,
-    updatedAt: settings.fx_rates?.[c.code]?.updatedAt || '',
-    avgRate: c.balance > FX_EPS ? c.cost / c.balance : 0,
-    value,
-    pnl,
-    pct: hasRate && c.cost > 0 ? (pnl / c.cost) * 100 : null
-  };
-}
-
 function fxEventRow(e) {
   const info = fxInfo(e.currency);
 
@@ -4371,13 +4492,6 @@ function fxEventRow(e) {
           ${signedMoney(e.realized)}
         </span>
       </small>
-    `;
-  }
-
-  if (e.type === 'pay') {
-    sub = `
-      <small>≈ ${won(e.avgKrw)}</small>
-      <small>평균환율 기준</small>
     `;
   }
 
@@ -4445,7 +4559,11 @@ function fxEventRow(e) {
 
 function fxCard(c) {
   const info = fxInfo(c.code);
-  const v = fxValuation(c);
+
+  const avgRate =
+    c.balance > FX_EPS
+      ? c.cost / c.balance
+      : 0;
 
   return `
     <article class="fx-card">
@@ -4467,8 +4585,8 @@ function fxCard(c) {
           <dt>평균 매입환율</dt>
           <dd>
             ${
-              v.avgRate
-                ? `${fxRateText(c.code, v.avgRate)} / ${fxUnitLabel(c.code)}`
+              avgRate
+                ? `${fxRateText(c.code, avgRate)} / ${fxUnitLabel(c.code)}`
                 : '-'
             }
           </dd>
@@ -4480,77 +4598,13 @@ function fxCard(c) {
         </div>
 
         <div>
-          <dt>평가금액</dt>
-          <dd>
-            ${v.hasRate ? won(v.value) : '환율 입력 필요'}
-          </dd>
-        </div>
-
-        <div>
-          <dt>평가손익</dt>
-          <dd class="${v.hasRate ? fxTone(v.pnl) : ''}">
-            ${
-              v.hasRate
-                ? `${signedMoney(v.pnl)}${
-                    v.pct === null
-                      ? ''
-                      : ` (${fxPercent(v.pct)})`
-                  }`
-                : '-'
-            }
-          </dd>
-        </div>
-
-        <div>
           <dt>실현손익 (판매)</dt>
           <dd class="${fxTone(c.realized)}">
             ${signedMoney(c.realized)}
           </dd>
         </div>
 
-        <div>
-          <dt>누적 결제</dt>
-          <dd>${fxFormat(c.code, c.spent)}</dd>
-        </div>
-
       </dl>
-
-      <form
-        class="fx-rate-form"
-        data-fx-rate="${esc(c.code)}"
-      >
-        <label>
-          현재 환율 (₩ / ${esc(fxUnitLabel(c.code))})
-        </label>
-
-        <div class="fx-rate-line">
-          <input
-            name="rate"
-            inputmode="decimal"
-            autocomplete="off"
-            placeholder="예: 1,450.00"
-            value="${
-              v.hasRate
-                ? esc(
-                    new Intl.NumberFormat('ko-KR', {
-                      maximumFractionDigits: 4
-                    }).format(v.rate)
-                  )
-                : ''
-            }"
-          >
-
-          <button type="submit">저장</button>
-        </div>
-
-        <small class="fx-rate-msg">
-          ${
-            v.updatedAt
-              ? `${date(v.updatedAt)} 입력`
-              : ''
-          }
-        </small>
-      </form>
 
       ${
         c.shortage
@@ -4572,35 +4626,16 @@ function assets() {
 
   const holdings = ledger.list
     .filter(c => c.events.length)
-    .sort((a, b) => b.cost - a.cost);
+    .sort(
+      (a, b) =>
+        b.cost - a.cost ||
+        a.code.localeCompare(b.code)
+    );
 
-  const rated = holdings.filter(
-    c => c.balance > FX_EPS && fxValuation(c).hasRate
-  );
-
-  const unrated = holdings.filter(
-    c => c.balance > FX_EPS && !fxValuation(c).hasRate
-  );
-
-  const totalCost = holdings.reduce((t, c) => t + c.cost, 0);
-
-  const ratedValue = rated.reduce(
-    (t, c) => t + fxValuation(c).value,
-    0
-  );
-
-  const ratedCost = rated.reduce((t, c) => t + c.cost, 0);
-
-  const ratedPnl = ratedValue - ratedCost;
-
-  const realized = holdings.reduce(
-    (t, c) => t + c.realized,
-    0
-  );
-
-  const filter = fxFilter === '전체' || ledger.byCode[fxFilter]
-    ? fxFilter
-    : '전체';
+  const filter =
+    fxFilter === '전체' || ledger.byCode[fxFilter]
+      ? fxFilter
+      : '전체';
 
   const history = ledger.events
     .filter(e => filter === '전체' || e.currency === filter)
@@ -4610,7 +4645,7 @@ function assets() {
   return `
     <section class="fx-page">
 
-      <h1 class="fx-page-title">자산</h1>
+      <h1 class="fx-page-title">외화</h1>
 
       ${
         fxReady
@@ -4624,66 +4659,6 @@ function assets() {
             </p>
           `
       }
-
-      <section class="balance fx-total">
-
-        <span>외화 자산 평가액</span>
-
-        <b>
-          ${
-            rated.length
-              ? won(ratedValue)
-              : won(totalCost)
-          }
-        </b>
-
-        <div class="fx-total-sub">
-
-          ${
-            rated.length
-              ? `
-                <div>
-                  <span>매입 원금</span>
-                  <em>${won(ratedCost)}</em>
-                </div>
-
-                <div>
-                  <span>평가손익</span>
-                  <em class="${fxTone(ratedPnl)}">
-                    ${signedMoney(ratedPnl)}
-                  </em>
-                </div>
-              `
-              : `
-                <div>
-                  <span>매입 원금 기준</span>
-                  <em>환율을 입력하면 평가금액이 나와요</em>
-                </div>
-              `
-          }
-
-          <div>
-            <span>실현손익</span>
-            <em class="${fxTone(realized)}">
-              ${signedMoney(realized)}
-            </em>
-          </div>
-
-        </div>
-
-        ${
-          rated.length && unrated.length
-            ? `
-              <small class="fx-total-note">
-                환율 미입력 통화(${unrated
-                  .map(c => esc(c.code))
-                  .join(', ')})는 평가금액에서 제외됐어요.
-              </small>
-            `
-            : ''
-        }
-
-      </section>
 
       <div class="fx-actions">
         <button type="button" data-fx-action="buy">
@@ -4793,6 +4768,73 @@ function assets() {
   `;
 }
 
+/* 홈: 보유 중인 외화 종목별 요약 */
+function fxHomeSummary() {
+  const ledger = fxLedger();
+
+  if (!ledger.events.length) {
+    return '';
+  }
+
+  const held = ledger.list
+    .filter(c => c.balance > FX_EPS)
+    .sort(
+      (a, b) =>
+        b.cost - a.cost ||
+        a.code.localeCompare(b.code)
+    );
+
+  return `
+    <section class="home-fx">
+
+      <h2 class="home-fx-title">외화</h2>
+
+      ${
+        held.length
+          ? `
+            <div class="home-fx-list">
+              ${held.map(c => `
+                <article
+                  class="home-fx-card"
+                  data-view="외화"
+                >
+
+                  <div class="home-fx-head">
+                    <b>${esc(c.code)}</b>
+
+                    <strong>
+                      ${fxFormat(c.code, c.balance)}
+                    </strong>
+                  </div>
+
+                  <div class="home-fx-row">
+                    <span>평균 매입환율</span>
+                    <em>
+                      ${fxRateText(c.code, c.cost / c.balance)}
+                      / ${esc(fxUnitLabel(c.code))}
+                    </em>
+                  </div>
+
+                  <div class="home-fx-row">
+                    <span>보유분 매입 원금</span>
+                    <em>${won(c.cost)}</em>
+                  </div>
+
+                </article>
+              `).join('')}
+            </div>
+          `
+          : `
+            <div class="home-fx-empty">
+              보유 중인 외화가 없어요.
+            </div>
+          `
+      }
+
+    </section>
+  `;
+}
+
 function bindAssets() {
   root
     .querySelectorAll('[data-fx-action]')
@@ -4842,49 +4884,6 @@ function bindAssets() {
       };
     });
 
-  root
-    .querySelectorAll('[data-fx-rate]')
-    .forEach(form => {
-      form.onsubmit = async e => {
-        e.preventDefault();
-
-        const code = form.dataset.fxRate;
-        const msg = form.querySelector('.fx-rate-msg');
-
-        try {
-          const rate = calc(form.elements.rate.value, 4);
-
-          if (!(rate > 0)) {
-            throw new Error('환율을 확인해주세요.');
-          }
-
-          const next = {
-            ...(settings.fx_rates || {}),
-            [code]: {
-              rate,
-              updatedAt: new Date().toISOString()
-            }
-          };
-
-          const { error } = await db
-            .from('settings')
-            .upsert({
-              user_id: user.id,
-              fx_rates: next,
-              updated_at: new Date().toISOString()
-            });
-
-          if (error) {
-            throw error;
-          }
-
-          settings.fx_rates = next;
-          render();
-        } catch (error) {
-          msg.textContent = error.message;
-        }
-      };
-    });
 }
 
 /* 소수점·계산식을 허용하는 금액 입력 */
@@ -5295,7 +5294,7 @@ function render() {
     content = stats();
   }
 
-  if (view === '자산') {
+  if (view === '외화') {
     content = assets();
   }
 
@@ -5846,7 +5845,7 @@ function bind() {
       }
     );
 
-  if (view === '자산') {
+  if (view === '외화') {
     bindAssets();
   }
 
@@ -5865,6 +5864,30 @@ function bindRows(
     .forEach(row => {
       row.onclick = e => {
         e.stopPropagation();
+
+        const rawId =
+          String(
+            row.dataset.id
+          );
+
+        if (
+          rawId.startsWith('fx:')
+        ) {
+          const payment =
+            fxPayments.find(
+              p =>
+                String(p.id) ===
+                rawId.slice(3)
+            );
+
+          if (payment) {
+            fxPaymentSheet(
+              payment
+            );
+          }
+
+          return;
+        }
 
         const item =
           tx.find(
@@ -7947,14 +7970,6 @@ function bindSettings() {
                 savings_goals:
                   snap.savingsGoals ||
                   [],
-                ...(
-                  snap.fxRates
-                    ? {
-                        fx_rates:
-                          snap.fxRates
-                      }
-                    : {}
-                ),
                 updated_at:
                   new Date()
                     .toISOString()
@@ -8041,10 +8056,6 @@ function bindSettings() {
               createdAt:
                 p.created_at
             })),
-
-          fxRates:
-            settings.fx_rates ||
-            {},
 
           customCategories:
             settings
