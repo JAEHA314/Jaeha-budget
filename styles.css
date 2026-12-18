@@ -193,7 +193,7 @@ svg {
 
 .nav-capsule {
   display: grid;
-  grid-template-columns: repeat(5, 48px);
+  grid-template-columns: repeat(6, 48px);
   align-items: center;
 
   width: auto;
@@ -1894,7 +1894,10 @@ svg {
   font-weight: 650;
 }
 
-#preview {
+#preview,
+#fxexpr,
+#fxpreview,
+#fxbalance {
   display: block;
 
   min-height: 17px;
@@ -2112,7 +2115,7 @@ svg {
   }
 
   .nav-capsule {
-    grid-template-columns: repeat(5, 44px);
+    grid-template-columns: repeat(6, 44px);
 
     width: auto;
     height: 33px;
@@ -2672,7 +2675,7 @@ svg {
 
   .nav-capsule {
     grid-template-columns:
-      repeat(5, 40px);
+      repeat(6, 40px);
   }
 
   .nav-capsule button {
@@ -4823,4 +4826,325 @@ svg {
   .investment-annual-summary > div { padding: 6px 6px !important; }
   .investment-annual-summary span { font-size: 9px !important; }
   .investment-annual-summary b { font-size: 10px !important; }
+}
+
+
+/* =========================================================
+   ASSETS - 외화
+========================================================= */
+
+.fx-page {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 6px 0 40px;
+}
+
+.fx-page-title {
+  margin: 0 0 18px;
+  font-size: 22px;
+}
+
+.fx-up {
+  color: var(--positive);
+}
+
+.fx-down {
+  color: var(--negative);
+}
+
+.fx-total {
+  min-height: 0;
+  margin-bottom: 12px;
+}
+
+.fx-total > b {
+  margin-bottom: 18px;
+}
+
+.fx-total-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  width: 100%;
+}
+
+.fx-total-sub > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fx-total .fx-total-sub span {
+  margin: 0;
+  color: #666;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.fx-total-sub em {
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 650;
+}
+
+.fx-total-note {
+  margin-top: 12px;
+  color: #777;
+  font-size: 11px;
+}
+
+.fx-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.fx-actions button {
+  height: 42px;
+  border: 0;
+  border-radius: 14px;
+  background: #ededee;
+  color: #222;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fx-actions button:hover {
+  background: #e3e3e5;
+}
+
+.fx-cards {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.fx-card {
+  padding: 18px;
+  border-radius: 23px;
+  background: #ededee;
+}
+
+.fx-card-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.fx-card-head > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.fx-card-head b {
+  font-size: 15px;
+}
+
+.fx-card-head small {
+  color: #777;
+  font-size: 11px;
+}
+
+.fx-card-head strong {
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+
+.fx-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+  margin: 0 0 14px;
+}
+
+.fx-stats > div {
+  min-width: 0;
+}
+
+.fx-stats dt {
+  color: #777;
+  font-size: 11px;
+}
+
+.fx-stats dd {
+  margin: 1px 0 0;
+  font-size: 13px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.fx-rate-form label {
+  display: block;
+  margin-bottom: 6px;
+  color: #555;
+  font-size: 11px;
+  font-weight: 550;
+}
+
+.fx-rate-line {
+  display: flex;
+  gap: 8px;
+}
+
+.fx-rate-line input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid #e1e1e1;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 13px;
+}
+
+.fx-rate-line input:focus {
+  border-color: #aaa;
+  outline: none;
+}
+
+.fx-rate-line button {
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--black);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fx-rate-msg {
+  display: block;
+  min-height: 16px;
+  margin-top: 5px;
+  color: #888;
+  font-size: 11px;
+}
+
+.fx-warn {
+  margin: 6px 0 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #fff0ef;
+  color: #c0392b;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.fx-warn-block {
+  margin: 0 0 12px;
+}
+
+.fx-warn-inline {
+  display: block;
+  color: #c0392b;
+  font-size: 11px;
+}
+
+.fx-missing {
+  margin-bottom: 18px;
+  padding: 4px 14px 8px;
+  border-radius: 18px;
+  background: #f7f7f8;
+}
+
+.fx-missing summary {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 10px 0;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fx-missing summary small {
+  color: #888;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.fx-history h2 {
+  margin: 4px 0 10px;
+  font-size: 16px;
+}
+
+.fx-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.fx-chips button {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: #f0f0f0;
+  color: #666;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.fx-chips button.on {
+  background: #d9d9d9;
+  color: #222;
+  font-weight: 650;
+}
+
+.fx-icon {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.fx-row-amount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  padding-left: 12px;
+  text-align: right;
+}
+
+.fx-row-amount .row-amount {
+  padding-left: 0;
+}
+
+.fx-row-amount small {
+  color: #888;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+@media (max-width: 430px) {
+  .fx-card-head strong {
+    font-size: 23px;
+  }
+
+  .fx-row-amount small {
+    font-size: 10px;
+  }
+}
+
+#fxexpr:empty {
+  display: none;
+}
+
+.fx-row .row-meta {
+  white-space: nowrap;
+}
+
+.fx-balance-after {
+  display: block;
+  color: #888;
+  font-size: 11px;
 }
